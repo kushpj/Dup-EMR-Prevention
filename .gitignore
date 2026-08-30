@@ -1,0 +1,17 @@
+# Node (sms-service)
+node_modules/
+npm-debug.log*
+.env
+sms-service/.env
+
+# Xcode / XcodeGen (DupEMRPrevention)
+DupEMRPrevention.xcodeproj/
+Generated/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.build/
+.swiftpm/
+
+# OS
+.DS_Store

@@ -1,5 +1,30 @@
 # Dup-EMR-Prevention
 
+Two prototypes for reducing duplicate electronic medical records (EMRs) at
+check-in, sharing the same core idea: confirm the patient's identity, then
+re-check their demographics against existing records and flag anything that
+looks like the same person already has a chart — before staff create a
+duplicate one.
+
+- **[`DupEMRPrevention/`](./DupEMRPrevention)** — an iPhone app (SwiftUI).
+  Patient finds their appointment in-app, confirms via live face comparison
+  or by texting a photo to the front desk.
+- **[`sms-service/`](./sms-service)** — a text-only backend (Node/Express +
+  Twilio). No app required: the clinic texts the patient, the patient just
+  replies to confirm, and the front desk gets an MMS back with the ID photo
+  on file and any duplicate-chart warning.
+
+> **Status: prototype/demo**, both pieces. Data is mocked in both, there is
+> no real backend/EMR integration, and neither has been used against a real
+> Twilio account or App Store build. See each component's own README for
+> what's mocked and what a production version would need — most
+> importantly, **`sms-service`'s logic has actually been run and tested**
+> (Node is available in this environment); **the iOS app has not** — it was
+> hand-written without access to Xcode/macOS and needs to be opened and
+> built on a Mac before you can trust it compiles.
+
+## iPhone app (`DupEMRPrevention/`)
+
 An iPhone prototype for reducing duplicate electronic medical records (EMRs)
 at check-in. A patient opens the app, finds their appointment, and confirms
 their identity either by **live face comparison** or by **texting a photo to
@@ -12,7 +37,7 @@ same person, before staff create a new (duplicate) one.
 > biometric matching. See [Limitations & production considerations](#limitations--production-considerations)
 > before using any of this beyond a demo.
 
-## How it works
+### How it works
 
 1. **Find your appointment** — patient enters last name + date of birth.
    The app looks up matching upcoming appointments (`MockAppointmentLookupService`).
@@ -40,7 +65,7 @@ The bundled demo data plants an intentional duplicate: "Maria Garcia" and
 but once her identity is confirmed at check-in, the fuzzy duplicate check
 still surfaces the "García" chart as a likely match.
 
-## Project structure
+### Project structure
 
 ```
 DupEMRPrevention/
@@ -68,7 +93,7 @@ Everything is written against small protocols (`AppointmentLookupService`,
 `DuplicateMatchService`) specifically so the mock implementations can be
 swapped for real backend/EMR/MPI integrations without touching the views.
 
-## Building & running
+### Building & running
 
 This code was written and reviewed in an environment without Xcode/macOS,
 so **it has not been compiled or run** — treat it as a strong starting
@@ -93,7 +118,7 @@ relying on the flows below.
 No backend, App Store account, or provisioning beyond a normal free
 developer signing identity is required to run it locally.
 
-## Limitations & production considerations
+### Limitations & production considerations
 
 This prototype deliberately cuts corners that a real product must not:
 
@@ -133,6 +158,23 @@ This prototype deliberately cuts corners that a real product must not:
 - Any real deployment handling PHI needs a HIPAA risk assessment, a signed
   BAA with any cloud/vendor involved, and security review beyond what this
   prototype's code has had.
+
+## Text-only backend (`sms-service/`)
+
+A Node/Express + Twilio backend implementing a different confirmation
+channel: no app at all, just SMS. The clinic texts the patient a
+confirmation request; the patient replies `YES`; the service marks the
+appointment confirmed, runs the same duplicate-chart check against the
+mock patient index, and sends an **MMS to front-desk staff** (not the
+patient) with the appointment details, the mock photo ID on file, and any
+duplicate warning.
+
+This piece was actually run and tested in this environment — see
+[`sms-service/README.md`](./sms-service/README.md) for the full writeup,
+setup instructions (`npm install && npm test`), the endpoint list, and its
+own limitations section (mock ID photo, no auth on the staff-triggered
+endpoint, Twilio signature validation, NANP-only phone matching, and the
+SMS/MMS-is-not-encrypted PHI caveat).
 
 ## License
 
