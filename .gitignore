@@ -1,0 +1,9 @@
+# Node (sms-service, web-app)
+node_modules/
+npm-debug.log*
+.env
+sms-service/.env
+web-app/.env
+
+# OS
+.DS_Store

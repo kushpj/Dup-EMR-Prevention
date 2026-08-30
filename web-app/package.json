@@ -1,0 +1,28 @@
+{
+  "name": "dup-emr-web-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobile web app for confirming appointments by camera match or photo, with duplicate-chart flagging.",
+  "main": "src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test test/e2e.browser.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jimp": "^1.6.1",
+    "twilio": "^6.1.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1",
+    "supertest": "^7.2.2"
+  }
+}
