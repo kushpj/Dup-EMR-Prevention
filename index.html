@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClearTune — Music Clarity for Cochlear Implants</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">&#9835;</span>
+    <div>
+      <h1>ClearTune</h1>
+      <p class="tagline">Music clarity tools for cochlear implant listeners</p>
+    </div>
+  </div>
+  <button id="themeToggle" class="ghost-btn" type="button" aria-pressed="false">
+    <span id="themeToggleLabel">Switch to light mode</span>
+  </button>
+</header>
+
+<main id="main">
+
+  <section class="panel" aria-labelledby="sourceHeading">
+    <h2 id="sourceHeading">1. Choose an audio source</h2>
+
+    <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drag and drop an audio file here, or press Enter to choose a file">
+      <p><strong>Drag &amp; drop</strong> a music file here</p>
+      <p>or</p>
+      <button id="fileBtn" class="primary-btn" type="button">Choose audio file</button>
+      <input id="fileInput" type="file" accept="audio/*" hidden>
+    </div>
+
+    <div class="source-row">
+      <button id="micBtn" class="secondary-btn" type="button" aria-pressed="false">🎤 Use microphone instead</button>
+      <span id="sourceStatus" class="status-text" role="status" aria-live="polite">No audio loaded yet.</span>
+    </div>
+
+    <audio id="player" controls hidden></audio>
+    <div id="transport" class="transport" hidden>
+      <button id="playPauseBtn" class="primary-btn" type="button">▶ Play</button>
+      <input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Seek position">
+      <span id="timeLabel" class="time-label">0:00 / 0:00</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="presetHeading">
+    <h2 id="presetHeading">2. Pick a listening mode</h2>
+    <div class="preset-grid" role="group" aria-label="Listening presets">
+      <button class="preset-btn" data-preset="vocal">
+        <strong>Vocal &amp; Lyrics Clarity</strong>
+        <span>Boosts voice frequencies, tames muddy bass and harsh highs so lyrics stand out.</span>
+      </button>
+      <button class="preset-btn" data-preset="rhythm">
+        <strong>Rhythm Focus</strong>
+        <span>Emphasizes beat and bass punch, since rhythm is often the most reliable cue for CI listeners.</span>
+      </button>
+      <button class="preset-btn" data-preset="warm">
+        <strong>Warm &amp; Simple</strong>
+        <span>Heavily smooths and declutters dense mixes into something calmer and easier to follow.</span>
+      </button>
+      <button class="preset-btn" data-preset="flat">
+        <strong>Flat / Off</strong>
+        <span>No processing — hear the original signal for comparison.</span>
+      </button>
+    </div>
+    <p id="presetStatus" class="status-text" role="status" aria-live="polite">Mode: Flat / Off (unprocessed)</p>
+  </section>
+
+  <section class="panel">
+    <button id="advancedToggle" class="ghost-btn" type="button" aria-expanded="false" aria-controls="advancedPanel">
+      3. Fine-tune manually ▾
+    </button>
+    <div id="advancedPanel" class="advanced-panel" hidden>
+
+      <div class="control">
+        <label for="bass">Bass level</label>
+        <input id="bass" type="range" min="-12" max="12" value="0" step="1">
+        <output for="bass" id="bassVal">0 dB</output>
+        <p class="hint">Deep bass rarely carries useful pitch information through an implant and can mask other sounds — try turning it down.</p>
+      </div>
+
+      <div class="control">
+        <label for="lowMidCut">Mud reduction</label>
+        <input id="lowMidCut" type="range" min="-12" max="0" value="0" step="1">
+        <output for="lowMidCut" id="lowMidCutVal">0 dB</output>
+        <p class="hint">Cuts the "boxy" 300&ndash;600&nbsp;Hz region that often blurs vocals and instruments together.</p>
+      </div>
+
+      <div class="control">
+        <label for="vocalPresence">Vocal presence</label>
+        <input id="vocalPresence" type="range" min="0" max="12" value="0" step="1">
+        <output for="vocalPresence" id="vocalPresenceVal">0 dB</output>
+        <p class="hint">Boosts ~2.5&nbsp;kHz, the range that carries consonants and lyric intelligibility.</p>
+      </div>
+
+      <div class="control">
+        <label for="treble">Treble smoothing</label>
+        <input id="treble" type="range" min="-12" max="6" value="0" step="1">
+        <output for="treble" id="trebleVal">0 dB</output>
+        <p class="hint">Softens harsh, hard-to-discriminate high harmonics (cymbals, sibilance).</p>
+      </div>
+
+      <div class="control">
+        <label for="compression">Dynamic range compression</label>
+        <input id="compression" type="range" min="0" max="100" value="0" step="5">
+        <output for="compression" id="compressionVal">0%</output>
+        <p class="hint">Brings loud and quiet passages closer together, since a CI's usable loudness range is much narrower than natural hearing.</p>
+      </div>
+
+      <div class="control">
+        <label for="vocalFocus">Vocal / center focus</label>
+        <input id="vocalFocus" type="range" min="100" max="300" value="100" step="10">
+        <output for="vocalFocus" id="vocalFocusVal">1.0x</output>
+        <p class="hint">Boosts center-panned content (usually lead vocals) relative to wide stereo instruments.</p>
+      </div>
+
+      <div class="control">
+        <label for="declutter">De-clutter (multiband simplify)</label>
+        <input id="declutter" type="range" min="0" max="100" value="0" step="5">
+        <output for="declutter" id="declutterVal">0%</output>
+        <p class="hint">Independently compresses low, mid and high bands to reduce simultaneous complexity and masking.</p>
+      </div>
+
+      <div class="control">
+        <label for="tempo">Playback speed</label>
+        <input id="tempo" type="range" min="50" max="100" value="100" step="5">
+        <output for="tempo" id="tempoVal">100%</output>
+        <p class="hint">Slows the music without changing pitch, giving more time to process each note and word.</p>
+      </div>
+
+      <div class="control">
+        <label for="masterVolume">Output volume</label>
+        <input id="masterVolume" type="range" min="0" max="150" value="100" step="5">
+        <output for="masterVolume" id="masterVolumeVal">100%</output>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="visualHeading">
+    <h2 id="visualHeading">4. Visual listening aids</h2>
+    <p class="hint">These visuals give a second, non-auditory channel for pitch and rhythm — useful because fine pitch is one of the hardest things for an implant to convey.</p>
+
+    <div class="visual-grid">
+      <div class="visual-card">
+        <h3>Waveform</h3>
+        <canvas id="waveCanvas" width="480" height="100" role="img" aria-label="Live audio waveform"></canvas>
+      </div>
+      <div class="visual-card">
+        <h3>Frequency energy</h3>
+        <canvas id="freqCanvas" width="480" height="100" role="img" aria-label="Live frequency spectrum, vocal range highlighted"></canvas>
+        <p class="legend"><span class="swatch vocal-swatch"></span> vocal range (~1&ndash;4 kHz)</p>
+      </div>
+      <div class="visual-card">
+        <h3>Detected pitch</h3>
+        <div id="pitchReadout" class="pitch-readout" aria-live="off">—</div>
+        <div class="piano-roll">
+          <div id="pitchMarker" class="pitch-marker"></div>
+        </div>
+      </div>
+      <div class="visual-card">
+        <h3>Beat pulse</h3>
+        <div id="beatPulse" class="beat-pulse" aria-hidden="true"></div>
+        <p class="hint">Flashes on detected beats/onsets.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="recordHeading">
+    <h2 id="recordHeading">5. Save a processed clip (optional)</h2>
+    <div class="source-row">
+      <button id="recordBtn" class="secondary-btn" type="button" aria-pressed="false">⏺ Start recording processed audio</button>
+      <a id="downloadLink" class="primary-btn" download="cleartune-clip.webm" hidden>⬇ Download clip</a>
+    </div>
+    <p class="hint">Records exactly what the current settings produce, so you can review it later or share it with an audiologist.</p>
+  </section>
+
+  <footer class="app-footer">
+    <p><strong>About:</strong> ClearTune reshapes music using EQ, compression and stereo processing informed by how cochlear implants convey sound — implants tend to preserve rhythm and loudness cues well but compress and blur fine pitch and harmonic detail. This tool is an aid for personal listening, not a medical device, and results vary by person and implant mapping.</p>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
