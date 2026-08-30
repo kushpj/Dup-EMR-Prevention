@@ -1,0 +1,14 @@
+{
+  "name": "duplicate-patient-prevention",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototype demonstrating duplicate-patient detection in a healthcare registration workflow. Synthetic data only — no PHI.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "seed": "node server/data/generate.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

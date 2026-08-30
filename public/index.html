@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duplicate Patient Prevention — Prototype</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="proto-banner" role="alert">
+    <span class="proto-banner__icon">⚠</span>
+    PROTOTYPE — SYNTHETIC DATA ONLY — NO PHI
+    <span class="proto-banner__sub">Not connected to any EHR, EMR, or HIE system</span>
+  </div>
+
+  <header class="app-header">
+    <div class="app-header__brand">
+      <span class="app-header__logo">⚕</span>
+      <div>
+        <h1>Duplicate Patient Prevention</h1>
+        <p>Registration duplicate-check demo</p>
+      </div>
+    </div>
+    <nav class="app-nav" aria-label="Primary">
+      <button class="app-nav__tab is-active" data-view="register">Register New Patient</button>
+      <button class="app-nav__tab" data-view="search">Search Existing Patients</button>
+      <button class="app-nav__tab" data-view="dashboard">Dashboard</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+
+    <!-- ============================ REGISTER VIEW ============================ -->
+    <section id="view-register" class="view is-active">
+
+      <div id="panel-form" class="panel">
+        <div class="panel__header">
+          <h2>New Patient Registration</h2>
+          <p>Every new record requires a duplicate check before it can be created.</p>
+        </div>
+
+        <div class="workflow-strip" aria-hidden="true">
+          <div class="workflow-step is-current" data-step="search">1. Search</div>
+          <div class="workflow-step" data-step="identify">2. Identify Match</div>
+          <div class="workflow-step" data-step="review">3. Review</div>
+          <div class="workflow-step" data-step="decide">4. Block or Create</div>
+        </div>
+
+        <form id="patient-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="firstName">First Name <span class="req">*</span></label>
+              <input id="firstName" name="firstName" type="text" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="lastName">Last Name <span class="req">*</span></label>
+              <input id="lastName" name="lastName" type="text" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="dob">Date of Birth <span class="req">*</span></label>
+              <input id="dob" name="dob" type="date" required />
+            </div>
+            <div class="field">
+              <label for="phone">Phone Number</label>
+              <input id="phone" name="phone" type="tel" placeholder="(555) 123-4567" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="name@example.com" autocomplete="off" />
+            </div>
+            <div class="field field--wide">
+              <label for="address">Address</label>
+              <input id="address" name="address" type="text" placeholder="123 Main St" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="zip">ZIP Code</label>
+              <input id="zip" name="zip" type="text" inputmode="numeric" maxlength="10" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="sex">Sex <span class="optional">(optional)</span></label>
+              <select id="sex" name="sex">
+                <option value="">Prefer not to specify</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+                <option value="Unspecified">Unspecified</option>
+              </select>
+            </div>
+          </div>
+
+          <p id="form-error" class="form-error" hidden></p>
+
+          <div class="form-actions">
+            <button type="button" id="btn-clear" class="btn btn--ghost">Clear</button>
+            <button type="submit" id="btn-search" class="btn btn--primary">Search for Existing Patient</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Loading -->
+      <div id="panel-loading" class="panel is-hidden" aria-live="polite">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Checking synthetic patient database for possible duplicates…</p>
+        </div>
+      </div>
+
+      <!-- No match found -->
+      <div id="panel-clear" class="panel is-hidden">
+        <div class="result-banner result-banner--clear">
+          <span class="result-banner__icon">✓</span>
+          <div>
+            <h2>No Existing Patient Match Found</h2>
+            <p>No records in the synthetic database closely resemble this entry.</p>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="btn-clear-back" class="btn btn--ghost">Back to Form</button>
+          <button type="button" id="btn-create-clear" class="btn btn--primary">Create New Patient</button>
+        </div>
+      </div>
+
+      <!-- Potential match found / blocked -->
+      <div id="panel-match" class="panel is-hidden">
+        <div class="result-banner result-banner--warning">
+          <span class="result-banner__icon">⚠</span>
+          <div>
+            <h2>Potential Existing Patient Found</h2>
+            <p id="match-tier-label"></p>
+          </div>
+        </div>
+
+        <div class="match-card">
+          <div class="match-card__grid">
+            <div><span class="match-card__label">Patient ID</span><span id="m-id"></span></div>
+            <div><span class="match-card__label">Name</span><span id="m-name"></span></div>
+            <div><span class="match-card__label">DOB</span><span id="m-dob"></span></div>
+            <div><span class="match-card__label">Phone</span><span id="m-phone"></span></div>
+            <div><span class="match-card__label">ZIP</span><span id="m-zip"></span></div>
+            <div><span class="match-card__label">Match Confidence</span><span id="m-score" class="match-score"></span></div>
+          </div>
+          <div class="match-card__fields">
+            <span class="match-card__label">Matching Fields</span>
+            <div id="m-fields" class="chip-row"></div>
+          </div>
+        </div>
+
+        <div id="other-matches" class="other-matches is-hidden">
+          <h3>Other possible matches</h3>
+          <div id="other-matches-list" class="other-matches__list"></div>
+        </div>
+
+        <div id="blocked-banner" class="result-banner result-banner--blocked">
+          <span class="result-banner__icon">⛔</span>
+          <div>
+            <h2>New Patient Record Blocked</h2>
+            <p>A potential existing patient must be reviewed before a new record can be created.</p>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-open-existing" class="btn btn--secondary">Open Existing Patient</button>
+          <button type="button" id="btn-not-same" class="btn btn--ghost">Not the Same Patient — Continue Review</button>
+        </div>
+
+        <!-- Explicit confirmation -->
+        <div id="confirm-box" class="confirm-box is-hidden">
+          <label class="confirm-box__label">
+            <input type="checkbox" id="confirm-checkbox" />
+            <span>I have reviewed the potential match and confirmed that this is not the same patient.</span>
+          </label>
+          <div class="form-actions">
+            <button type="button" id="btn-match-back" class="btn btn--ghost">Back to Form</button>
+            <button type="button" id="btn-create-confirmed" class="btn btn--primary" disabled>Create New Patient</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Created confirmation -->
+      <div id="panel-created" class="panel is-hidden">
+        <div class="result-banner result-banner--clear">
+          <span class="result-banner__icon">✓</span>
+          <div>
+            <h2>New Patient Record Created</h2>
+            <p>Synthetic Patient ID: <strong id="created-id"></strong></p>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="btn-created-new" class="btn btn--primary">Register Another Patient</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================ SEARCH VIEW ============================ -->
+    <section id="view-search" class="view">
+      <div class="panel">
+        <div class="panel__header">
+          <h2>Search Existing Patients</h2>
+          <p>Look up synthetic patient records by name, DOB, phone, email, or patient ID.</p>
+        </div>
+        <form id="lookup-form" class="lookup-form">
+          <select id="lookup-field" name="field">
+            <option value="any">Any field</option>
+            <option value="name">Name</option>
+            <option value="dob">Date of Birth (YYYY-MM-DD)</option>
+            <option value="phone">Phone</option>
+            <option value="email">Email</option>
+            <option value="id">Patient ID</option>
+          </select>
+          <input id="lookup-query" type="text" placeholder="Search…" autocomplete="off" />
+          <button type="submit" class="btn btn--primary">Search</button>
+        </form>
+        <div id="lookup-results" class="lookup-results"></div>
+      </div>
+    </section>
+
+    <!-- ============================ DASHBOARD VIEW ============================ -->
+    <section id="view-dashboard" class="view">
+      <div class="panel">
+        <div class="panel__header">
+          <h2>Dashboard</h2>
+          <p>Live counters for this demo session.</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-card__value" id="stat-total">–</span>
+            <span class="stat-card__label">Total Synthetic Patients</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__value" id="stat-searches">–</span>
+            <span class="stat-card__label">Searches</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__value" id="stat-potential">–</span>
+            <span class="stat-card__label">Potential Duplicates</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__value" id="stat-prevented">–</span>
+            <span class="stat-card__label">Duplicate Creations Prevented</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Patient detail modal -->
+  <div id="modal-backdrop" class="modal-backdrop is-hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal__header">
+        <h2 id="modal-title">Patient Record</h2>
+        <button type="button" id="modal-close" class="modal__close" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal__body"></div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    Prototype for demonstration purposes only · Synthetic data · No PHI is transmitted, stored, or processed
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
