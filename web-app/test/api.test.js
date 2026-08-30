@@ -66,9 +66,9 @@ test('find -> register reference -> confirm-face -> duplicate flagged', async ()
   assert.equal(goodAttempt.body.duplicates[0].lastName, 'García');
 });
 
-test('confirm-photo marks the appointment pending review and still flags duplicates', async () => {
+test('confirm-photo marks the appointment pending review and still flags duplicates (no Twilio configured)', async () => {
   const store = createMockStore();
-  const { app } = createApp({ store });
+  const { app } = createApp({ store }); // default notifier, no TWILIO_* env vars set in tests
   const maria = store.patients.find((p) => p.lastName === 'Garcia');
   const appointment = store.appointments.find((a) => a.patientId === maria.id);
 
@@ -78,8 +78,37 @@ test('confirm-photo marks the appointment pending review and still flags duplica
     .expect(200);
 
   assert.equal(res.body.status, 'pendingStaffReview');
+  assert.equal(res.body.delivered, false);
   assert.equal(store.getAppointment(appointment.id).status, 'pendingStaffReview');
   assert.equal(res.body.duplicates.length, 1);
+});
+
+test('confirm-photo MMS-notifies the front desk when a notifier is configured, and serves the submitted photo', async () => {
+  const store = createMockStore();
+  const calls = [];
+  const notifier = {
+    isConfigured: () => true,
+    sendMms: async (to, body, mediaUrl) => { calls.push({ to, body, mediaUrl }); },
+  };
+  const { app } = createApp({ store, notifier, baseUrl: 'http://test.local' });
+  const maria = store.patients.find((p) => p.lastName === 'Garcia');
+  const appointment = store.appointments.find((a) => a.patientId === maria.id);
+
+  const res = await request(app)
+    .post(`/api/appointments/${appointment.id}/confirm-photo`)
+    .send({ image: await circleDataUrlPromise() })
+    .expect(200);
+
+  assert.equal(res.body.delivered, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].to, store.frontDeskPhoneNumber);
+  assert.match(calls[0].body, /Possible duplicate/);
+  assert.equal(calls[0].mediaUrl, `http://test.local/submitted-photos/${appointment.id}`);
+
+  const photo = await request(app).get(`/submitted-photos/${appointment.id}`).expect(200);
+  assert.match(photo.headers['content-type'], /image\/jpeg/);
+
+  await request(app).get('/submitted-photos/not-a-real-id').expect(404);
 });
 
 test('confirm-face without a reference photo on file is rejected', async () => {

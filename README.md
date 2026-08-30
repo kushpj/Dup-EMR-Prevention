@@ -9,7 +9,9 @@ duplicate one.
 - **[`web-app/`](./web-app)** — a mobile web app (Node/Express + plain
   HTML/JS). Works on any phone's browser, no app install needed. Patient
   finds their appointment, confirms via a browser camera-match or by
-  submitting a photo for the front desk to review.
+  submitting a photo — which, when a Twilio account is configured, gets
+  MMS'd straight to the front desk (reusing `sms-service`'s delivery
+  approach) along with any duplicate-chart warning.
 - **[`sms-service/`](./sms-service)** — a text-only backend (Node/Express +
   Twilio). No app or browser needed at all: the clinic texts the patient,
   the patient just replies to confirm, and the front desk gets an MMS back
@@ -49,9 +51,10 @@ staff create a new (duplicate) one.
      registration). On return visits, captures a live photo and compares
      it to that reference.
    - **Text a Photo to Front Desk**: captures a photo and uploads it,
-     marking the appointment "pending front desk review." (This prototype
-     doesn't deliver the photo anywhere on its own — `sms-service` shows
-     what real delivery to staff looks like.)
+     marking the appointment "pending front desk review." If a Twilio
+     account is configured, the server MMS's the front desk that photo
+     plus any duplicate warning; without one configured, this step still
+     runs end-to-end but skips sending, so the demo works with zero setup.
 3. **Duplicate check** — after either path, the server re-scans the mock
    patient index for other records that plausibly belong to the same
    person (matching date of birth, phone number, and a fuzzy/diacritic-
@@ -91,9 +94,10 @@ npm run test:e2e  # drives a real (headless) browser against the app
 npm start         # http://localhost:3000
 ```
 
-This was actually executed in this environment: `npm test` runs 7 tests
-covering the duplicate matcher, the image-similarity comparator, and the
-full API flow; `npm run test:e2e` drives an actual headless Chromium
+This was actually executed in this environment: `npm test` runs 8 tests
+covering the duplicate matcher, the image-similarity comparator, the full
+API flow, and the MMS-delivery path (verified against a fake notifier, not
+a real Twilio account); `npm run test:e2e` drives an actual headless Chromium
 browser through the real find → capture → confirm → duplicate-warning UI
 flow, with a faked camera feeding real `<video>`/`<canvas>` capture code —
 not a mock of the app logic. See
@@ -114,10 +118,13 @@ This prototype deliberately cuts corners that a real product must not:
   validated against synthetic test images, not real photos of faces. A
   production version needs a vetted face-recognition SDK/vendor, liveness
   detection, and a documented accuracy/bias evaluation.
-- **"Text a Photo to Front Desk" doesn't deliver anywhere** in this
-  component — it uploads to the server and marks the appointment pending,
-  but nothing notifies staff. `sms-service` in this repo already
-  implements real delivery (MMS to a front-desk number).
+- **The submitted-photo URL is unauthenticated** — the route Twilio
+  fetches the MMS attachment from has no access control. Production needs
+  a signed, expiring URL instead of a bare public route.
+- **MMS is not end-to-end encrypted.** Sending a patient's name, MRN, and
+  photo over carrier MMS needs a BAA with Twilio (or an equivalent
+  HIPAA-eligible provider) and a documented risk assessment in production
+  — the same caveat as `sms-service`.
 - **No real backend.** Patients, appointments, and reference photos all
   live in memory and reset on every restart. A real system needs an
   actual scheduling/EMR integration (e.g. HL7v2/FHIR) and a real Master

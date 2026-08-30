@@ -24,11 +24,12 @@ frontend.
      return visits, captures a live photo and compares it to that
      reference.
    - **Text a Photo to Front Desk**: captures a photo and uploads it to
-     the server, marking the appointment "pending front desk review."
-     (This prototype doesn't actually deliver the photo anywhere — see
-     [Limitations](#limitations--production-considerations). The
-     `sms-service` component in this repo shows what real delivery to
-     staff looks like, via MMS.)
+     the server, marking the appointment "pending front desk review." If
+     a Twilio account is configured (see `.env.example`), the server MMS's
+     the front desk the photo plus any duplicate-chart warning — the same
+     delivery `sms-service` implements, reused here. Without Twilio
+     configured, this step still runs end-to-end (marks pending, flags
+     duplicates) but skips sending, so the demo works with zero setup.
 3. **Duplicate check** — after either path, the server re-scans the mock
    patient index for other records that plausibly belong to the same
    person (same DOB, close/diacritic-variant last name, same phone) and
@@ -54,10 +55,15 @@ Unlike the SwiftUI app this replaces, this was actually executed:
   `MediaStream` (no physical camera needed), and drives the real
   find → capture → confirm → duplicate-warning flow through the UI,
   asserting on what's actually rendered.
+- The "text a photo" MMS-delivery path was verified with a fake-but-
+  "configured" notifier standing in for a real Twilio client — confirmed
+  it sends to the right number, with the right duplicate-warning text and
+  the right submitted-photo URL, and that the photo URL actually serves
+  back real JPEG bytes.
 
-What was **not** exercised: a real phone's camera/browser quirks, or any
-real Twilio/MMS delivery (the "text a photo" path is fully local/mocked
-here).
+What was **not** exercised: a real phone's camera/browser quirks, or an
+actual Twilio account/API call (the Twilio SDK client itself is never
+invoked in tests — only the small `Notifier` wrapper around it is faked).
 
 ## Running it
 
@@ -78,6 +84,12 @@ an actual phone.
 Demo tip: search last name `Garcia`, DOB `1988-04-12` (or any April 1988
 date) to see the full flow including the planted duplicate.
 
+To make "Text a Photo to Front Desk" actually send an MMS, copy
+`.env.example` to `.env` and fill in a real Twilio account (`TWILIO_ACCOUNT_SID`,
+`TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `FRONT_DESK_PHONE_NUMBER`, and
+`PUBLIC_BASE_URL` — Twilio fetches the photo from this server, so it must
+be a publicly reachable URL, not `localhost`, in production).
+
 ## Limitations & production considerations
 
 - **"Face match" is not face recognition.** `faceSimilarity.js` compares
@@ -90,12 +102,11 @@ date) to see the full flow including the planted duplicate.
   need to retune it, and to eventually replace it with a vetted
   face-recognition SDK/vendor plus liveness detection and a documented
   accuracy/bias evaluation before this is anything but a demo.
-- **"Text a Photo to Front Desk" doesn't deliver anywhere.** It uploads
-  the photo to this server and marks the appointment pending — nothing
-  notifies staff. `sms-service` in this repo already implements real
-  delivery (MMS to a front-desk number); wiring the two together, or
-  giving this app its own notification channel, is the natural next
-  step.
+- **The submitted-photo URL is unauthenticated.** `GET /submitted-photos/:appointmentId`
+  (what Twilio fetches for the MMS) has no access control — anyone who
+  guesses or intercepts an appointment ID can view that patient's
+  submitted photo. Production needs a signed, expiring URL (or an
+  authenticated fetch) instead of a bare public route.
 - **No real backend.** Patients, appointments, and reference photos all
   live in memory (`mockStore.js`) and reset on every restart.
 - **Captured/reference photos are held in server memory, unencrypted.**
@@ -103,6 +114,11 @@ date) to see the full flow including the planted duplicate.
   needs encryption at rest, access controls, a retention/deletion policy,
   and explicit patient consent — the same caveat as the rest of this
   repo.
+- **MMS is not end-to-end encrypted**, same caveat as `sms-service`:
+  sending a patient's name, MRN, and photo over carrier MMS is a real
+  HIPAA/PHI consideration a production system must address (a BAA with
+  Twilio or an equivalent HIPAA-eligible provider, and a documented risk
+  assessment), not just an implementation detail.
 - **Duplicate matching is simplistic** — see the identical caveat in the
   top-level README; this is the same weighting approach ported across
   all three components in this repo.

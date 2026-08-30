@@ -83,9 +83,12 @@ function createMockStore() {
     },
   ];
 
+  const submittedPhotos = new Map();
+
   return {
     patients,
     appointments,
+    frontDeskPhoneNumber: process.env.FRONT_DESK_PHONE_NUMBER || '+15551230000',
 
     getPatient(id) {
       return patients.find((p) => p.id === id) || null;
@@ -119,6 +122,14 @@ function createMockStore() {
       const appointment = appointments.find((a) => a.id === id);
       if (appointment) appointment.status = status;
       return appointment || null;
+    },
+
+    setSubmittedPhoto(appointmentId, buffer) {
+      submittedPhotos.set(appointmentId, buffer);
+    },
+
+    getSubmittedPhoto(appointmentId) {
+      return submittedPhotos.get(appointmentId) || null;
     },
   };
 }

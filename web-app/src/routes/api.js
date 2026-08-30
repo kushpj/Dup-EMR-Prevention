@@ -40,7 +40,26 @@ function serializeDuplicates(duplicates) {
   }));
 }
 
-function createApiRouter({ store }) {
+function buildStaffNotification(patient, appointment, duplicates) {
+  const lines = [
+    `Check-in photo submitted: ${patient.firstName} ${patient.lastName} (MRN ${patient.mrn})`,
+    `${appointment.provider} — ${new Date(appointment.startTime).toLocaleString()}`,
+  ];
+
+  if (duplicates.length > 0) {
+    lines.push('Possible duplicate chart(s) — verify before creating a new record:');
+    for (const match of duplicates) {
+      lines.push(
+        `- ${match.candidate.firstName} ${match.candidate.lastName} (MRN ${match.candidate.mrn}), `
+          + `${Math.round(match.confidence * 100)}% match: ${match.reasons.join('; ')}`
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function createApiRouter({ store, notifier, baseUrl }) {
   const router = express.Router();
 
   router.get('/api/appointments', (req, res) => {
@@ -103,7 +122,7 @@ function createApiRouter({ store }) {
     });
   });
 
-  router.post('/api/appointments/:id/confirm-photo', (req, res) => {
+  router.post('/api/appointments/:id/confirm-photo', async (req, res) => {
     const appointment = store.getAppointment(req.params.id);
     if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
 
@@ -111,13 +130,28 @@ function createApiRouter({ store }) {
     if (!buffer) return res.status(400).json({ error: 'image must be a base64 data URL' });
 
     const patient = store.getPatient(appointment.patientId);
+    store.setSubmittedPhoto(appointment.id, buffer);
     store.updateAppointmentStatus(appointment.id, 'pendingStaffReview');
     const duplicates = findPotentialDuplicates(patient, store.patients);
 
+    let delivered = false;
+    if (notifier.isConfigured()) {
+      const photoUrl = `${baseUrl}/submitted-photos/${appointment.id}`;
+      await notifier.sendMms(store.frontDeskPhoneNumber, buildStaffNotification(patient, appointment, duplicates), photoUrl);
+      delivered = true;
+    }
+
     return res.json({
       status: 'pendingStaffReview',
+      delivered,
       duplicates: serializeDuplicates(duplicates),
     });
+  });
+
+  router.get('/submitted-photos/:appointmentId', (req, res) => {
+    const buffer = store.getSubmittedPhoto(req.params.appointmentId);
+    if (!buffer) return res.status(404).send('Not found');
+    res.type('image/jpeg').send(buffer);
   });
 
   return router;

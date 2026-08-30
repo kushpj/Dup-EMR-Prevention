@@ -87,9 +87,14 @@ test('full browser flow: find -> register reference -> confirm face -> duplicate
   }
 });
 
+// A one-shot page.isVisible() races the app's async fetch/compare work
+// (e.g. the confirm-face request has to round-trip and run the image
+// comparison before the UI switches sections) — poll instead.
 async function assertVisible(page, selector) {
-  const visible = await page.isVisible(selector);
-  assert.ok(visible, `expected ${selector} to be visible`);
+  await page.waitForFunction((sel) => {
+    const el = document.querySelector(sel);
+    return el && !el.classList.contains('hidden');
+  }, selector);
 }
 
 async function assertText(page, selector, expected) {
@@ -100,8 +105,14 @@ async function assertText(page, selector, expected) {
 }
 
 // The camera title updates as soon as a new capture mode starts, but the
-// faked MediaStream attaches to the <video> asynchronously — capturing
-// before it has real dimensions would grab a blank 0x0 frame.
+// faked MediaStream attaches to the <video> asynchronously. videoWidth > 0
+// only proves track metadata loaded — readyState >= HAVE_CURRENT_DATA (2)
+// proves an actual decoded frame is available, which is what
+// drawImage()/toDataURL() need; without it this was flaky (occasionally
+// captured a still-blank frame).
 async function waitForCameraReady(page) {
-  await page.waitForFunction(() => document.getElementById('camera-video').videoWidth > 0);
+  await page.waitForFunction(() => {
+    const video = document.getElementById('camera-video');
+    return video.videoWidth > 0 && video.readyState >= 2;
+  });
 }
