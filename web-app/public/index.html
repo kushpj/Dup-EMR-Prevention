@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Check-In — Duplicate EMR Prevention</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="app">
+    <h1>Check-In</h1>
+
+    <section id="find-section" class="card">
+      <h2>Find your appointment</h2>
+      <label>
+        Last name
+        <input id="last-name" type="text" autocomplete="family-name" />
+      </label>
+      <label>
+        Date of birth
+        <input id="date-of-birth" type="date" />
+      </label>
+      <button id="find-button" type="button">Find Appointment</button>
+      <p class="hint">
+        Demo tip: try last name "Garcia" with any date of birth in April 1988
+        to see the flow, including how the "García" duplicate chart gets
+        surfaced after check-in.
+      </p>
+      <ul id="results-list" class="results"></ul>
+      <p id="no-results" class="hint hidden">
+        No upcoming appointments found. Please check your details or contact
+        the front desk.
+      </p>
+    </section>
+
+    <section id="confirm-section" class="card hidden">
+      <h2>Confirm check-in</h2>
+      <div id="appointment-summary"></div>
+      <div class="button-row">
+        <button id="face-confirm-button" type="button">Confirm with Camera Match</button>
+        <button id="text-photo-button" type="button">Text a Photo to Front Desk</button>
+      </div>
+      <p id="confirm-error" class="error hidden"></p>
+      <button id="back-to-find" type="button" class="link-button">&larr; Start over</button>
+    </section>
+
+    <section id="camera-section" class="card hidden">
+      <h2 id="camera-title">Camera</h2>
+      <p id="camera-instructions" class="hint"></p>
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="camera-canvas" class="hidden"></canvas>
+      <div class="button-row">
+        <button id="capture-button" type="button">Capture</button>
+        <button id="camera-cancel-button" type="button" class="link-button">Cancel</button>
+      </div>
+    </section>
+
+    <section id="result-section" class="card hidden">
+      <h2 id="result-title"></h2>
+      <p id="result-message"></p>
+      <div id="duplicates-container"></div>
+      <button id="restart-button" type="button">Start over</button>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
