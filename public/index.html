@@ -7,26 +7,28 @@
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div class="proto-banner" role="alert">
-    <span class="proto-banner__icon">⚠</span>
-    PROTOTYPE — SYNTHETIC DATA ONLY — NO PHI
-    <span class="proto-banner__sub">Not connected to any EHR, EMR, or HIE system</span>
-  </div>
-
-  <header class="app-header">
-    <div class="app-header__brand">
-      <span class="app-header__logo">⚕</span>
-      <div>
-        <h1>Duplicate Patient Prevention</h1>
-        <p>Registration duplicate-check demo</p>
-      </div>
+  <div class="top-bar">
+    <div class="proto-banner" role="alert">
+      <span class="proto-banner__icon">⚠</span>
+      PROTOTYPE — SYNTHETIC DATA ONLY — NO PHI
+      <span class="proto-banner__sub">Not connected to any EHR, EMR, or HIE system</span>
     </div>
-    <nav class="app-nav" aria-label="Primary">
-      <button class="app-nav__tab is-active" data-view="register">Register New Patient</button>
-      <button class="app-nav__tab" data-view="search">Search Existing Patients</button>
-      <button class="app-nav__tab" data-view="dashboard">Dashboard</button>
-    </nav>
-  </header>
+
+    <header class="app-header">
+      <div class="app-header__brand">
+        <span class="app-header__logo">⚕</span>
+        <div>
+          <h1>Duplicate Patient Prevention</h1>
+          <p>Registration duplicate-check demo</p>
+        </div>
+      </div>
+      <nav class="app-nav" aria-label="Primary">
+        <button class="app-nav__tab is-active" data-view="register">Register New Patient</button>
+        <button class="app-nav__tab" data-view="search">Search Existing Patients</button>
+        <button class="app-nav__tab" data-view="dashboard">Dashboard</button>
+      </nav>
+    </header>
+  </div>
 
   <main class="app-main">
 

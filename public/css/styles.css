@@ -35,21 +35,23 @@ body {
 }
 
 /* ---------------------------- Prototype banner --------------------------- */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
 .proto-banner {
-  background: repeating-linear-gradient(
-    135deg, var(--amber-500), var(--amber-500) 14px, #212121 14px, #212121 28px
-  );
-  color: #1a1a1a;
+  background: #1a1a1a;
+  border-top: 6px solid var(--amber-500);
+  border-bottom: 6px solid var(--amber-500);
+  color: #ffffff;
   text-align: center;
   font-weight: 800;
   letter-spacing: 0.03em;
   padding: 8px 12px;
   font-size: 0.82rem;
-  position: sticky;
-  top: 0;
-  z-index: 50;
 }
-.proto-banner__icon { margin-right: 6px; }
+.proto-banner__icon { color: var(--amber-500); margin-right: 6px; }
 .proto-banner__sub {
   display: inline-block;
   margin-left: 10px;
@@ -63,9 +65,6 @@ body {
   background: var(--white);
   border-bottom: 1px solid var(--ink-100);
   padding: 14px 28px 0;
-  position: sticky;
-  top: 34px;
-  z-index: 40;
 }
 .app-header__brand {
   display: flex;
