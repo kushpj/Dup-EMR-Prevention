@@ -4,6 +4,7 @@ const request = require('supertest');
 const { Jimp } = require('jimp');
 const { createApp } = require('../src/app');
 const { createMockStore } = require('../src/data/mockStore');
+const { createSignedPath } = require('../src/services/signedUrl');
 
 // Solid colors (and simple half-splits) collapse to the same perceptual
 // hash and aren't useful test fixtures — see test/faceSimilarity.test.js.
@@ -103,12 +104,25 @@ test('confirm-photo MMS-notifies the front desk when a notifier is configured, a
   assert.equal(calls.length, 1);
   assert.equal(calls[0].to, store.frontDeskPhoneNumber);
   assert.match(calls[0].body, /Possible duplicate/);
-  assert.equal(calls[0].mediaUrl, `http://test.local/submitted-photos/${appointment.id}`);
+  assert.match(calls[0].mediaUrl, new RegExp(`^http://test\\.local/submitted-photos/${appointment.id}\\?expires=\\d+&signature=`));
 
-  const photo = await request(app).get(`/submitted-photos/${appointment.id}`).expect(200);
+  // The exact signed link this server just issued works...
+  const signedPath = calls[0].mediaUrl.replace('http://test.local', '');
+  const photo = await request(app).get(signedPath).expect(200);
   assert.match(photo.headers['content-type'], /image\/jpeg/);
 
-  await request(app).get('/submitted-photos/not-a-real-id').expect(404);
+  // ...but the bare route (no signature), a tampered signature, an
+  // already-expired (correctly signed) link, and reusing a valid
+  // signature for a different resource id are all rejected — this is the
+  // actual gap being closed.
+  await request(app).get(`/submitted-photos/${appointment.id}`).expect(403);
+  await request(app).get(`${signedPath}tampered`).expect(403);
+
+  const expiredPath = createSignedPath(appointment.id, -1); // ttlMs < 0 => already expired
+  await request(app).get(expiredPath).expect(403);
+
+  const querystring = signedPath.slice(signedPath.indexOf('?'));
+  await request(app).get(`/submitted-photos/not-a-real-id${querystring}`).expect(403);
 });
 
 test('confirm-face without a reference photo on file is rejected', async () => {

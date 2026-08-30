@@ -118,9 +118,10 @@ This prototype deliberately cuts corners that a real product must not:
   validated against synthetic test images, not real photos of faces. A
   production version needs a vetted face-recognition SDK/vendor, liveness
   detection, and a documented accuracy/bias evaluation.
-- **The submitted-photo URL is unauthenticated** — the route Twilio
-  fetches the MMS attachment from has no access control. Production needs
-  a signed, expiring URL instead of a bare public route.
+- **~~The submitted-photo URL is unauthenticated~~ — fixed.** It now
+  requires a time-limited, HMAC-signed link; the bare route returns 403.
+  See `web-app/README.md` for what's still worth tightening (a shared
+  secret across instances in a multi-instance deployment).
 - **MMS is not end-to-end encrypted.** Sending a patient's name, MRN, and
   photo over carrier MMS needs a BAA with Twilio (or an equivalent
   HIPAA-eligible provider) and a documented risk assessment in production

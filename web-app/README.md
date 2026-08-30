@@ -102,11 +102,16 @@ be a publicly reachable URL, not `localhost`, in production).
   need to retune it, and to eventually replace it with a vetted
   face-recognition SDK/vendor plus liveness detection and a documented
   accuracy/bias evaluation before this is anything but a demo.
-- **The submitted-photo URL is unauthenticated.** `GET /submitted-photos/:appointmentId`
-  (what Twilio fetches for the MMS) has no access control — anyone who
-  guesses or intercepts an appointment ID can view that patient's
-  submitted photo. Production needs a signed, expiring URL (or an
-  authenticated fetch) instead of a bare public route.
+- **~~The submitted-photo URL is unauthenticated~~ — fixed.** `GET /submitted-photos/:appointmentId`
+  now requires an HMAC-signed `expires`/`signature` query pair
+  (`src/services/signedUrl.js`); the bare route 403s. Only the one link
+  this server itself just issued to Twilio (valid for 15 minutes) works —
+  see `test/api.test.js` for the tampered-signature/expired-link/wrong-
+  resource-id rejection tests. Set `PHOTO_URL_SECRET` explicitly for any
+  deployment running more than one instance behind a load balancer
+  (otherwise each process signs with its own random secret at startup,
+  which is fine for a single instance but means links from one instance
+  won't verify against another).
 - **No real backend.** Patients, appointments, and reference photos all
   live in memory (`mockStore.js`) and reset on every restart.
 - **Captured/reference photos are held in server memory, unencrypted.**

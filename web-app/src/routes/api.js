@@ -1,6 +1,7 @@
 const express = require('express');
 const { compareImages } = require('../services/faceSimilarity');
 const { findPotentialDuplicates } = require('../services/duplicateMatchService');
+const { createSignedPath, verifySignedRequest } = require('../services/signedUrl');
 
 function decodeDataUrl(dataUrl) {
   const match = /^data:image\/\w+;base64,(.+)$/.exec(dataUrl || '');
@@ -136,7 +137,7 @@ function createApiRouter({ store, notifier, baseUrl }) {
 
     let delivered = false;
     if (notifier.isConfigured()) {
-      const photoUrl = `${baseUrl}/submitted-photos/${appointment.id}`;
+      const photoUrl = `${baseUrl}${createSignedPath(appointment.id)}`;
       await notifier.sendMms(store.frontDeskPhoneNumber, buildStaffNotification(patient, appointment, duplicates), photoUrl);
       delivered = true;
     }
@@ -148,8 +149,18 @@ function createApiRouter({ store, notifier, baseUrl }) {
     });
   });
 
+  // Time-limited and tamper-evident (see services/signedUrl.js): only
+  // reachable via a link this server itself just issued (e.g. the one
+  // handed to Twilio above), not a bare public route keyed on a guessable
+  // or leaked appointment ID.
   router.get('/submitted-photos/:appointmentId', (req, res) => {
-    const buffer = store.getSubmittedPhoto(req.params.appointmentId);
+    const { appointmentId } = req.params;
+    const { expires, signature } = req.query;
+    if (!verifySignedRequest(appointmentId, expires, signature)) {
+      return res.status(403).send('Forbidden');
+    }
+
+    const buffer = store.getSubmittedPhoto(appointmentId);
     if (!buffer) return res.status(404).send('Not found');
     res.type('image/jpeg').send(buffer);
   });
