@@ -19,6 +19,57 @@ duplicate-check search — this is enforced by the server, not just the UI.
 
 ## Run it
 
+Everything runs locally — no external services, accounts, or internet
+access are required once dependencies are installed. All patient data
+comes from the bundled `server/data/patients.json` file.
+
+### Windows (PowerShell)
+
+1. Install [Node.js LTS](https://nodejs.org/) if you don't already have it
+   (this also installs `npm`). Verify with:
+
+   ```powershell
+   node -v
+   npm -v
+   ```
+
+2. Unzip this project, then open PowerShell in the extracted folder (right-click
+   the folder → "Open in Terminal", or `cd` to its path):
+
+   ```powershell
+   cd "$HOME\Downloads\duplicate-patient-prevention"
+   ```
+
+3. Install dependencies (one-time; downloads packages into a local
+   `node_modules` folder, not tracked or included in the ZIP):
+
+   ```powershell
+   npm install
+   ```
+
+4. Start the app:
+
+   ```powershell
+   npm start
+   ```
+
+   You should see:
+
+   ```
+   Duplicate Patient Prevention prototype running at http://localhost:3000
+   ```
+
+5. Open **http://localhost:3000** in your browser (Edge, Chrome, or Firefox).
+
+6. To stop the server, go back to the PowerShell window and press `Ctrl+C`.
+
+If PowerShell blocks `npm.ps1` with a script-execution error, either run
+`npm.cmd install` / `npm.cmd start` instead, or open the project in
+**Command Prompt (cmd.exe)** instead of PowerShell — both avoid the
+PowerShell execution-policy restriction without changing any system setting.
+
+### macOS / Linux
+
 ```bash
 npm install
 npm start
@@ -26,8 +77,11 @@ npm start
 
 Then open **http://localhost:3000** in your browser.
 
-(`npm run seed` regenerates the synthetic patient list in
-`server/data/patients.json` if you ever want a fresh batch.)
+### Regenerating the synthetic data
+
+`npm run seed` regenerates the synthetic patient list in
+`server/data/patients.json` if you ever want a fresh batch (works the same
+on Windows, macOS, or Linux).
 
 ## Tech stack
 
